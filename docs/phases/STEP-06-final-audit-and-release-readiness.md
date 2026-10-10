@@ -124,7 +124,7 @@ window. Before a larger intake: measure production, then consider the dashboards
 
 | Item                                      | State                                                                                                                                                                                                                                                                     |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Production running the verified build     | `76bf905`, verified. The Step 6 fixes (`ab0cdda..4df71f4`) are pushed for CI and need a release (deploy #17) on the owner's go-ahead                                                                                                                                      |
+| Production running the verified build     | `57632d7` (release 17, with the Step 6 fixes): CI #67 green, deploy #17 green, 29/29 smoke checks, no migrations                                                                                                                                                          |
 | Known release-blocking defect in the code | None after the Step 6 fixes are released (the shared-browser drafts were the one that mattered for lab PCs)                                                                                                                                                               |
 | Backups and recovery                      | 1-day automated backups and a snapshot before each release; a restore has not been rehearsed (recommended before real data accumulates)                                                                                                                                   |
 | Monitoring                                | Ten alarms to a confirmed email                                                                                                                                                                                                                                           |
@@ -137,7 +137,19 @@ window. Before a larger intake: measure production, then consider the dashboards
 | Capacity                                  | Enough for a small first intake (above); measure before a larger one                                                                                                                                                                                                      |
 | Domain                                    | The CloudFront address; a custom domain is blocked by the organisation's SCP (us-east-1)                                                                                                                                                                                  |
 
-**Verdict.** Technically ready for a small, controlled first intake once deploy #17 releases the
-Step 6 fixes and its smoke checks pass. Not ready to invite real students until the three owner
-items in bold are closed: email delivery to their addresses, the legal confirmations, and the
+**Verdict.** Technically ready for a small, controlled first intake: release 17 carries the Step 6
+fixes and passed its checks (below). Not ready to invite real students until the three owner items
+in bold are closed: email delivery to their addresses, the legal confirmations, and the
 institute's signed-in UAT.
+
+## Release 17 (10 October 2026)
+
+CI #67 on `57632d7` passed all four jobs (24m 15s): unit (API 663, web 98, shared 174, runner 16),
+API e2e 64 files and 776 tests, the sandbox (27), Playwright 133 passed and 4 skipped at desktop,
+136 and 1 at phone size, the images. On the client's "If CI passes, deploy it", deploy #17 (run
+38053966192: `main`, `image_sha` empty, no content promotion) passed in 19m 15s: snapshot
+`si-academy-production-pre-release-57632d74b2aa-38053966192-1`; 21 migrations, none pending;
+`ai.lab_hints=off`; services and both target groups healthy; 29/29 smoke checks; the site serves
+`57632d7`. Live: a compressed request body is answered 415 (`unsupported_encoding`). The images'
+scans after the OS updates: 1 critical each (gnutls, no Debian fix yet; it was 6, and 7 in the
+migration image), 9 or 10 high (it was 15 to 20). Read-only counts afterwards unchanged.

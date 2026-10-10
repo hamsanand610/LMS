@@ -2,6 +2,17 @@
 
 One entry per working session. Newest first. IDs refer to the master report (F-/P-/Q-), the architecture plan (M-/DP-/J-/D-/DQ-) and the backlog (BL-). From 2 October 2026 phases are those of the active roadmap (`docs/ROADMAP.md`), written "Roadmap Phase N"; earlier entries use the original plan's foundation phases and the client's Tasks 1–4.
 
+## 2026-10-10 (session 58, end) — Release 17: the Step 6 fixes in production
+
+Pushed `76bf905..57632d7` (normal hooks; the web unit suite first caught 30 AI component specs whose
+test person had no id after the drafts change: fixed in `57632d7`). CI #67 green on all four jobs
+(24m 15s; API e2e 776/776, Playwright 133/4 and 136/1). On the client's "If CI passes, deploy it":
+deploy #17 (run 38053966192) green in 19m 15s: snapshot taken, no pending migrations,
+`ai.lab_hints=off`, healthy, 29/29 smoke checks, the site on `57632d7`; a compressed body is
+refused live (415); image scans down to 1 critical each (gnutls, unfixed upstream); read-only counts
+unchanged. Production now carries Steps 5 and 6. The owner items for real students remain: email
+delivery (SES sandbox), the legal confirmations, the signed-in UAT.
+
 ## 2026-10-10 (session 58, continued) — Release 16 and Step 6: final audit and release readiness
 
 **Release 16.** CI #66 on `76bf905` green on all four jobs (31m 6s; API e2e 774/774, Playwright 132
