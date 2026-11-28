@@ -54,6 +54,24 @@ describe('pg-boss queue driver', () => {
     expect(stats.failed).toBe(0);
   }, 30_000);
 
+  it('caps pool connections to 4 and configures 2-day completed-job retention while preserving pending retention', async () => {
+    expect(driver.poolMax).toBe(4);
+    expect(driver.completedJobRetentionSeconds).toBe(172_800);
+    await driver.ensureQueue(queue);
+    const boss = (
+      driver as unknown as {
+        boss: {
+          getQueue: (
+            n: string,
+          ) => Promise<{ deleteAfterSeconds?: number; retentionSeconds?: number } | null>;
+        };
+      }
+    ).boss;
+    const info = await boss.getQueue(queue);
+    expect(info?.deleteAfterSeconds).toBe(172_800);
+    expect(info?.retentionSeconds).toBe(1_209_600);
+  });
+
   it('lists a job that ran out of retries, with its message, and runs it again', async () => {
     const failing = `${queue}.failing`;
     await driver.work(failing, async () => {

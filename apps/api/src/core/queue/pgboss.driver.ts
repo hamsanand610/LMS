@@ -2,16 +2,42 @@ import { Logger } from '@nestjs/common';
 import { PgBoss, type Job } from 'pg-boss';
 import type { EnqueueOptions, FailedJob, JobHandler, QueueDriver } from './queue.driver.js';
 
+/** Default pg-boss pool size, sized for a single API process on a small RDS instance. */
+export const PG_BOSS_POOL_MAX = 4;
+/** Retain completed jobs for 2 days (failed/pending/active jobs are preserved). */
+export const COMPLETED_JOB_RETENTION_SECONDS = 2 * 24 * 60 * 60;
+
+export interface PgBossDriverOptions {
+  max?: number;
+  deleteAfterSeconds?: number;
+}
+
 /** pg-boss driver: jobs and schedules live in the application's PostgreSQL database (schema `pgboss`). */
 export class PgBossQueueDriver implements QueueDriver {
   private readonly logger = new Logger(PgBossQueueDriver.name);
   private readonly boss: PgBoss;
+  private readonly maxConnections: number;
+  private readonly deleteAfterSeconds: number;
   private started = false;
   private readonly knownQueues = new Set<string>();
 
-  constructor(connectionString: string) {
-    this.boss = new PgBoss({ connectionString, schema: 'pgboss' });
+  constructor(connectionString: string, options: PgBossDriverOptions = {}) {
+    this.maxConnections = options.max ?? PG_BOSS_POOL_MAX;
+    this.deleteAfterSeconds = options.deleteAfterSeconds ?? COMPLETED_JOB_RETENTION_SECONDS;
+    this.boss = new PgBoss({
+      connectionString,
+      schema: 'pgboss',
+      max: this.maxConnections,
+    });
     this.boss.on('error', (error: Error) => this.logger.error({ err: error }, 'pg-boss error'));
+  }
+
+  get poolMax(): number {
+    return this.maxConnections;
+  }
+
+  get completedJobRetentionSeconds(): number {
+    return this.deleteAfterSeconds;
   }
 
   async start(): Promise<void> {
@@ -29,7 +55,9 @@ export class PgBossQueueDriver implements QueueDriver {
 
   async ensureQueue(name: string): Promise<void> {
     if (this.knownQueues.has(name)) return;
-    await this.boss.createQueue(name);
+    await this.boss.createQueue(name, { deleteAfterSeconds: this.deleteAfterSeconds });
+    // createQueue is ON CONFLICT DO NOTHING, so update existing queues to apply retention changes.
+    await this.boss.updateQueue(name, { deleteAfterSeconds: this.deleteAfterSeconds });
     this.knownQueues.add(name);
   }
 

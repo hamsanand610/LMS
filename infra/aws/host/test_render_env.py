@@ -83,6 +83,7 @@ class RenderEnvTest(unittest.TestCase):
             'postgresql://si_academy:DbPassword0123456789abcdefABCDEF@si-academy-production.abc.'))
         self.assertIn('sslmode=verify-full&sslrootcert=/certs/rds-global-bundle.pem',
                       api['DATABASE_URL'])
+        self.assertEqual(api['DATABASE_POOL_MAX'], '10')
         self.assertEqual(api['WORKER_MODE'], 'embedded')
         self.assertEqual(api['EMAIL_DRIVER'], 'none')
 
