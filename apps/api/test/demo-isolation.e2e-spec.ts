@@ -48,7 +48,8 @@ describe('Dedicated Demo Super Admin & isolation (e2e)', () => {
     expect(body.user.email).toBe(DEMO_ADMIN_EMAIL);
 
     const students = await agent.get('/api/v1/students').expect(200);
-    expect(students.body.items.length).toBe(12);
+    expect(students.body.data.length).toBe(12);
+    expect(students.body.meta.total).toBe(12);
   });
 
   it('isolates demo data from production data and blocks cross-tenant ID access', async () => {
@@ -61,9 +62,9 @@ describe('Dedicated Demo Super Admin & isolation (e2e)', () => {
     await prodSession.login(TEST_ACCOUNTS.superAdmin.email, password);
 
     const demoStudents = await demoAgent.get('/api/v1/students').expect(200);
-    expect(demoStudents.body.items.length).toBeGreaterThanOrEqual(12);
+    expect(demoStudents.body.data.length).toBeGreaterThanOrEqual(12);
     expect(
-      demoStudents.body.items.every((s: { email: string }) => s.email.endsWith('.invalid')),
+      demoStudents.body.data.every((s: { email: string }) => s.email.endsWith('.invalid')),
     ).toBe(true);
 
     const created = await demoAgent
@@ -77,14 +78,14 @@ describe('Dedicated Demo Super Admin & isolation (e2e)', () => {
     const demoStudentId = created.body.id as string;
 
     // Production Super Admin cannot read the demo student by ID
-    const prodCrossRead = await prodSession.get(`/api/v1/students/${demoStudentId}`);
+    const prodCrossRead = await prodSession.get(`/students/${demoStudentId}`);
     expect(prodCrossRead.status).toBe(404);
 
     // Demo Super Admin cannot read production batches by ID
-    const prodBatches = await prodSession.get('/api/v1/batches');
+    const prodBatches = await prodSession.get('/batches');
     expect(prodBatches.status).toBe(200);
-    if (prodBatches.body.items.length > 0) {
-      const prodBatchId = prodBatches.body.items[0].id as string;
+    if (prodBatches.body.data.length > 0) {
+      const prodBatchId = prodBatches.body.data[0].id as string;
       await demoAgent.get(`/api/v1/batches/${prodBatchId}`).expect(404);
     }
 
@@ -161,7 +162,7 @@ describe('Dedicated Demo Super Admin & isolation (e2e)', () => {
     const prodSession = new Session(app);
     const prodRes = await prodSession.login(TEST_ACCOUNTS.superAdmin.email, password);
     expect(prodRes.status).toBe(200);
-    const prodMe = await prodSession.get('/api/v1/me');
+    const prodMe = await prodSession.get('/me');
     expect(prodMe.status).toBe(200);
     expect((prodMe.body as MeResponse).isDemo).toBe(false);
   });
