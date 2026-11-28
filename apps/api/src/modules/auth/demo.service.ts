@@ -165,8 +165,16 @@ export class DemoService {
       await tx.test.deleteMany({ where: { organizationId: org.id } });
       await tx.assignment.deleteMany({ where: { organizationId: org.id } });
       await tx.course.deleteMany({ where: { organizationId: org.id } });
+      await tx.batchMember.deleteMany({ where: { batch: { organizationId: org.id } } });
+      await tx.batchTrainer.deleteMany({ where: { batch: { organizationId: org.id } } });
       await tx.batch.deleteMany({ where: { organizationId: org.id } });
       await tx.program.deleteMany({ where: { organizationId: org.id } });
+      await tx.studentProfile.deleteMany({
+        where: { user: { organizationId: org.id, email: { not: DEMO_ADMIN_EMAIL } } },
+      });
+      await tx.trainerProfile.deleteMany({
+        where: { user: { organizationId: org.id, email: { not: DEMO_ADMIN_EMAIL } } },
+      });
       await tx.user.deleteMany({
         where: { organizationId: org.id, email: { not: DEMO_ADMIN_EMAIL } },
       });
