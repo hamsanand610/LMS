@@ -6,12 +6,13 @@ import { RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import { AuthContextService } from './auth-context.service.js';
 import { AuthGuard } from './auth.guard.js';
 import { CsrfGuard } from './csrf.guard.js';
+import { DemoGuard } from './demo.guard.js';
 import { ModuleEnabledGuard } from './module-enabled.guard.js';
 import { PermissionGuard } from './permission.guard.js';
 
 /**
  * Registers the global guard chain in order:
- * rate limit → authentication → CSRF (cookie sessions) → module enabled → permission.
+ * rate limit → authentication → CSRF (cookie sessions) → module enabled → permission → demo.
  */
 @Global()
 @Module({
@@ -32,6 +33,7 @@ import { PermissionGuard } from './permission.guard.js';
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: ModuleEnabledGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
+    { provide: APP_GUARD, useClass: DemoGuard },
   ],
   exports: [AuthContextService, JwtModule],
 })

@@ -26,7 +26,12 @@ import {
   paginationQuerySchema,
 } from '@lms/shared';
 import type { AuthUser } from '../../../core/auth/auth-user.js';
-import { CurrentUser, ModuleScope, RequirePermission } from '../../../core/auth/decorators.js';
+import {
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+  RequirePermission,
+} from '../../../core/auth/decorators.js';
 import { RateLimit } from '../../../core/rate-limit/rate-limit.decorator.js';
 import { AiCacheService } from '../cache/cache.service.js';
 import { AiPolicyService } from '../policy/ai-policy.service.js';
@@ -145,6 +150,7 @@ export class AiController {
 
   /** Changes the AI settings named; checked whole, then audited. Super Admin only. */
   @RequirePermission('ai:manage')
+  @DisallowInDemo('AI provider settings are read-only in demo mode.')
   @Patch('admin/settings')
   updateSettings(
     @Body({ schema: aiSettingsUpdateSchema }) body: AiSettingsUpdate,
@@ -155,6 +161,7 @@ export class AiController {
 
   /** Empties the answer cache at once (Phase 7D): every kept answer goes. Audited. */
   @RequirePermission('ai:manage')
+  @DisallowInDemo('Purging the AI answer cache is unavailable in demo mode.')
   @Post('admin/cache/purge')
   @HttpCode(200)
   async purgeCache() {

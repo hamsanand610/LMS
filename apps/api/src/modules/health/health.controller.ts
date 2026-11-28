@@ -4,7 +4,7 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { AuditService } from '../../core/audit/audit.service.js';
-import { Public, RequirePermission } from '../../core/auth/decorators.js';
+import { DisallowInDemo, Public, RequirePermission } from '../../core/auth/decorators.js';
 import { APP_CONFIG, type AppConfig } from '../../core/config/env.js';
 import { EmailService } from '../../core/email/email.service.js';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
@@ -85,6 +85,7 @@ export class AdminHealthController {
 
   /** Background jobs that ran out of retries, newest first (Super Admin). */
   @RequirePermission('settings:manage')
+  @DisallowInDemo('Background job queue management is unavailable in demo mode.')
   @Get('jobs/failed')
   failedJobs() {
     return this.jobs.failed(50);
@@ -92,6 +93,7 @@ export class AdminHealthController {
 
   /** Runs a failed job again; recorded in the audit log. */
   @RequirePermission('settings:manage')
+  @DisallowInDemo('Background job queue management is unavailable in demo mode.')
   @Post('jobs/:id/retry')
   @HttpCode(200)
   async retryJob(

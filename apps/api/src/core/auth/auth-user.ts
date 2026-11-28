@@ -1,5 +1,10 @@
 import type { GrantedPermission, PermissionScope } from '@lms/shared';
 
+export const DEMO_ORG_KEY = 'si-academy-demo';
+export const DEMO_ORG_NAME = 'SI Academy (Demo)';
+export const DEMO_ADMIN_EMAIL = 'demo.admin@demo.siacademy.invalid';
+export const DEMO_ADMIN_NAME = 'Demo Super Admin';
+
 /** The authenticated caller as attached to the request by the auth guard. */
 export interface AuthUser {
   id: string;
@@ -11,6 +16,7 @@ export interface AuthUser {
   permissions: GrantedPermission[];
   tokenVersion: number;
   sessionId: string | null;
+  isDemo?: boolean;
 }
 
 /** Scopes from the widest to the narrowest. */
@@ -51,4 +57,5 @@ export interface AccessTokenPayload {
   sub: string;
   tv: number;
   sid: string | null;
+  demo?: boolean;
 }

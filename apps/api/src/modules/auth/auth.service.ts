@@ -5,7 +5,12 @@ import { JwtService } from '@nestjs/jwt';
 import { ERROR_CODES, type SessionSummary } from '@lms/shared';
 import { AuditService } from '../../core/audit/audit.service.js';
 import { AuthContextService } from '../../core/auth/auth-context.service.js';
-import type { AccessTokenPayload, AuthUser } from '../../core/auth/auth-user.js';
+import {
+  DEMO_ADMIN_EMAIL,
+  DEMO_ORG_KEY,
+  type AccessTokenPayload,
+  type AuthUser,
+} from '../../core/auth/auth-user.js';
 import { APP_CONFIG, type AppConfig } from '../../core/config/env.js';
 import { EmailService } from '../../core/email/email.service.js';
 import { passwordChangedEmail, passwordResetEmail } from '../../core/email/templates.js';
@@ -181,7 +186,7 @@ export class AuthService implements OnModuleInit {
   async refresh(refreshToken: string, deviceLabel: string | null): Promise<IssuedTokens> {
     const session = await this.prisma.session.findUnique({
       where: { refreshTokenHash: hashToken(refreshToken) },
-      include: { user: true },
+      include: { user: { include: { organization: { select: { key: true } } } } },
     });
     if (!session)
       throw new UnauthenticatedError(
@@ -220,7 +225,7 @@ export class AuthService implements OnModuleInit {
     if (claimed.count === 0) {
       const current = await this.prisma.session.findUnique({
         where: { id: session.id },
-        include: { user: true },
+        include: { user: { include: { organization: { select: { key: true } } } } },
       });
       if (!current || !(await this.withinRotationGrace(current))) {
         throw new UnauthenticatedError(
@@ -273,17 +278,33 @@ export class AuthService implements OnModuleInit {
       deviceLabel: string | null;
       persistent: boolean;
       expiresAt: Date;
-      user: { tokenVersion: number };
+      user: { tokenVersion: number; email: string; organization: { key: string } };
     },
     deviceLabel: string | null,
   ): Promise<IssuedTokens> {
+    const isDemo =
+      session.user.organization.key === DEMO_ORG_KEY &&
+      session.user.email.toLowerCase() === DEMO_ADMIN_EMAIL;
     return this.createSession(
       session.userId,
       session.user.tokenVersion,
       deviceLabel ?? session.deviceLabel,
       session.familyId,
-      { persistent: session.persistent, expiresAt: session.expiresAt },
+      { persistent: session.persistent, expiresAt: session.expiresAt, demo: isDemo },
     );
+  }
+
+  /** Issues a 2-hour, non-persistent session strictly for the isolated Demo Super Admin. */
+  issueDemoSession(
+    userId: string,
+    tokenVersion: number,
+    deviceLabel: string | null,
+  ): Promise<IssuedTokens> {
+    return this.createSession(userId, tokenVersion, deviceLabel ?? 'Demo session', null, {
+      persistent: false,
+      expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      demo: true,
+    });
   }
 
   async logout(sessionId: string | null, userId: string): Promise<void> {
@@ -636,7 +657,7 @@ export class AuthService implements OnModuleInit {
     tokenVersion: number,
     deviceLabel: string | null,
     familyId: string | null,
-    options: { persistent?: boolean; expiresAt?: Date } = {},
+    options: { persistent?: boolean; expiresAt?: Date; demo?: boolean } = {},
   ): Promise<IssuedTokens> {
     const ctx = getRequestContext();
     const refreshToken = generateOpaqueToken();
@@ -656,7 +677,12 @@ export class AuthService implements OnModuleInit {
         persistent,
       },
     });
-    const payload: AccessTokenPayload = { sub: userId, tv: tokenVersion, sid: session.id };
+    const payload: AccessTokenPayload = {
+      sub: userId,
+      tv: tokenVersion,
+      sid: session.id,
+      ...(options.demo ? { demo: true } : {}),
+    };
     const accessToken = await this.jwt.signAsync(payload);
     return {
       accessToken,

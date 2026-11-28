@@ -7,7 +7,13 @@ import {
   certificateReasonSchema,
 } from '@lms/shared';
 import type { AuthUser } from '../../core/auth/auth-user.js';
-import { CurrentUser, ModuleScope, Public, RequirePermission } from '../../core/auth/decorators.js';
+import {
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+  Public,
+  RequirePermission,
+} from '../../core/auth/decorators.js';
 import { RateLimit } from '../../core/rate-limit/rate-limit.decorator.js';
 import { CertificatesService } from './certificates.service.js';
 import { ReadsNotices } from '../notifications/index.js';
@@ -54,6 +60,7 @@ export class StaffCertificatesController {
   }
 
   @RequirePermission('certificates:manage')
+  @DisallowInDemo('Certificate revocation is unavailable in demo mode.')
   @Post(':id/revoke')
   @HttpCode(200)
   revoke(
@@ -65,6 +72,7 @@ export class StaffCertificatesController {
   }
 
   @RequirePermission('certificates:manage')
+  @DisallowInDemo('Certificate reinstatement is unavailable in demo mode.')
   @Post(':id/reinstate')
   @HttpCode(200)
   reinstate(
@@ -77,6 +85,7 @@ export class StaffCertificatesController {
 
   /** Draws a PDF again: work for the server each time (Phase 6). */
   @RequirePermission('certificates:manage')
+  @DisallowInDemo('Certificate regeneration is unavailable in demo mode.')
   @RateLimit({ points: 30, durationSec: 600, keyBy: 'user' })
   @Post(':id/redraw')
   @HttpCode(200)

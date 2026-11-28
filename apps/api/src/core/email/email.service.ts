@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { getRequestContext } from '../http/request-context.js';
 import { JobsService } from '../queue/jobs.service.js';
 import { EMAIL_DRIVER, type EmailDriver, type EmailMessage } from './email.driver.js';
 
@@ -22,10 +23,18 @@ export class EmailService {
   }
 
   async queue(message: EmailMessage): Promise<void> {
+    if (getRequestContext()?.isDemo) {
+      this.logger.log({ subject: message.subject }, '[DEMO] Email delivery suppressed');
+      return;
+    }
     await this.jobs.enqueue(EMAIL_SEND_JOB, message, { retryLimit: 5, retryDelaySeconds: 60 });
   }
 
   async sendNow(message: EmailMessage): Promise<void> {
+    if (getRequestContext()?.isDemo) {
+      this.logger.log({ subject: message.subject }, '[DEMO] Email delivery suppressed');
+      return;
+    }
     const result = await this.driver.send(message);
     // The address is personal data; the provider's message id is enough to trace a delivery.
     this.logger.log({ id: result.id }, 'Email sent');

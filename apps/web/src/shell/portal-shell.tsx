@@ -5,6 +5,7 @@ import { canUseAgent } from '@/modules/ai/agent';
 import { AiAssistantProvider } from '@/modules/ai/assistant';
 import { AppHeader } from './app-header';
 import { AppSidebar } from './app-sidebar';
+import { DemoBanner } from './demo-banner';
 import { MeProvider } from './me-context';
 import { MobileNav } from './mobile-nav';
 import { MobileTabBar } from './mobile-tab-bar';
@@ -67,6 +68,7 @@ export function PortalShell({
             />
             <div className="flex min-w-0 flex-1 flex-col">
               <AppHeader items={items} home={home} branding={me.branding} portal={portal} />
+              {me.isDemo ? <DemoBanner /> : null}
               <main
                 id="main-content"
                 tabIndex={-1}

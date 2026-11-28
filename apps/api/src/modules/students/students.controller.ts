@@ -12,7 +12,12 @@ import {
   studentUpdateSchema,
 } from '@lms/shared';
 import type { AuthUser } from '../../core/auth/auth-user.js';
-import { CurrentUser, ModuleScope, RequirePermission } from '../../core/auth/decorators.js';
+import {
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+  RequirePermission,
+} from '../../core/auth/decorators.js';
 import { RateLimit } from '../../core/rate-limit/rate-limit.decorator.js';
 import { DocumentsService } from './documents.service.js';
 import { StudentImportService } from './import.service.js';
@@ -64,6 +69,7 @@ export class StudentsController {
   }
 
   @RequirePermission('users:import')
+  @DisallowInDemo('Bulk student file imports are unavailable in demo mode.')
   @RateLimit({ points: 10, durationSec: 600, keyBy: 'user' })
   @Post('import')
   startImport(

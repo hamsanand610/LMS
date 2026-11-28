@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { GrantedPermission } from '@lms/shared';
 import { MemoryCache } from '../cache/memory-cache.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { AuthUser } from './auth-user.js';
+import { DEMO_ADMIN_EMAIL, DEMO_ORG_KEY, type AuthUser } from './auth-user.js';
 
 const CACHE_TTL_MS = 60_000;
 /** How long a session's liveness is trusted before it is read again (Phase 6). */
@@ -38,6 +38,7 @@ export class AuthContextService {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
       include: {
+        organization: { select: { key: true } },
         roles: {
           include: {
             role: { include: { permissions: { include: { permission: true } } } },
@@ -60,6 +61,9 @@ export class AuthContextService {
     // Every signed-in user may access their own account data.
     permissionMap.set('auth:self', { key: 'auth:self', scope: 'own' });
 
+    const isDemo =
+      user.organization.key === DEMO_ORG_KEY && user.email.toLowerCase() === DEMO_ADMIN_EMAIL;
+
     const context: Omit<AuthUser, 'sessionId'> = {
       id: user.id,
       organizationId: user.organizationId,
@@ -69,6 +73,7 @@ export class AuthContextService {
       roleKeys: user.roles.map((r) => r.role.key),
       permissions: [...permissionMap.values()],
       tokenVersion: user.tokenVersion,
+      isDemo,
     };
     if (this.generationOf(userId) === started) this.cache.set(userId, context);
     return context;

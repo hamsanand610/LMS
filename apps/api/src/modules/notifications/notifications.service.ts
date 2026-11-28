@@ -16,6 +16,7 @@ import { APP_CONFIG, type AppConfig } from '../../core/config/env.js';
 import { EmailService } from '../../core/email/email.service.js';
 import { notificationEmail } from '../../core/email/templates.js';
 import { paginate, skipTake } from '../../core/http/pagination.js';
+import { getRequestContext } from '../../core/http/request-context.js';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
 import { JobsService } from '../../core/queue/jobs.service.js';
 import { TenantService } from '../../core/tenant/tenant.service.js';
@@ -229,6 +230,10 @@ export class NotificationsService {
 
   /** Queues a delivery so a large audience never blocks the request. */
   async deliver(request: DeliveryRequest): Promise<void> {
+    if (getRequestContext()?.isDemo) {
+      this.logger.log({ category: request.category }, '[DEMO] Notification delivery suppressed');
+      return;
+    }
     // The key travels with the job, so a retry after a partial failure writes nothing twice.
     const keyed = { ...request, dedupeKey: request.dedupeKey ?? `delivery:${randomUUID()}` };
     await this.jobs.enqueue(NOTIFICATION_DELIVER_JOB, keyed, { retryLimit: 3 });

@@ -69,6 +69,7 @@ export class MeService {
       navigation,
       branding,
       organization: { key: org.key, name: org.name, timezone: org.timezone, locale: org.locale },
+      isDemo: user.isDemo,
       person: {
         studentId: person.studentId,
         studentCode: row.studentProfile?.studentCode ?? null,

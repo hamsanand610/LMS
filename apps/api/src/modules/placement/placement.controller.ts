@@ -23,7 +23,12 @@ import {
   kitCandidateQuerySchema,
 } from '@lms/shared';
 import type { AuthUser } from '../../core/auth/auth-user.js';
-import { CurrentUser, ModuleScope, RequirePermission } from '../../core/auth/decorators.js';
+import {
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+  RequirePermission,
+} from '../../core/auth/decorators.js';
 import { CompaniesService } from './companies.service.js';
 import { DrivesService } from './drives.service.js';
 import { ReadsNotices } from '../notifications/index.js';
@@ -180,6 +185,7 @@ export class DrivesController {
 
   /** Every applicant of a drive as CSV; audited. */
   @RequirePermission('placements:manage')
+  @DisallowInDemo('Exporting applicant CSVs is unavailable in demo mode.')
   @Post(':id/applications/export')
   @HttpCode(200)
   exportApplications(@Param('id', { schema: idSchema }) id: string) {
@@ -208,6 +214,7 @@ export class DrivesController {
   }
 
   @RequirePermission('placements:apply')
+  @DisallowInDemo('Submitting placement applications is unavailable in demo mode.')
   @Post(':id/apply')
   @HttpCode(200)
   apply(@Param('id', { schema: idSchema }) id: string, @CurrentUser() user: AuthUser) {
@@ -215,6 +222,7 @@ export class DrivesController {
   }
 
   @RequirePermission('placements:apply')
+  @DisallowInDemo('Withdrawing placement applications is unavailable in demo mode.')
   @Post(':id/withdraw')
   @HttpCode(200)
   withdraw(@Param('id', { schema: idSchema }) id: string, @CurrentUser() user: AuthUser) {

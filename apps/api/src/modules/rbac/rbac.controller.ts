@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { PERMISSION_SCOPES } from '@lms/shared';
-import { ModuleScope, RequirePermission } from '../../core/auth/decorators.js';
+import { DisallowInDemo, ModuleScope, RequirePermission } from '../../core/auth/decorators.js';
 import { RbacService } from './rbac.service.js';
 
 const createRoleSchema = z.object({
@@ -34,12 +34,14 @@ export class RbacController {
   }
 
   @RequirePermission('roles:manage')
+  @DisallowInDemo('System roles and permissions are read-only in demo mode.')
   @Post('roles')
   createRole(@Body({ schema: createRoleSchema }) body: z.infer<typeof createRoleSchema>) {
     return this.rbac.createRole(body);
   }
 
   @RequirePermission('roles:manage')
+  @DisallowInDemo('System roles and permissions are read-only in demo mode.')
   @Patch('roles/:id')
   async updateRole(
     @Param('id', { schema: z.uuid() }) id: string,

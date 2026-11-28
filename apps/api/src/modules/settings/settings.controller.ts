@@ -25,7 +25,13 @@ import {
   type SettingsUpdate,
 } from '@lms/shared';
 import type { AuthUser } from '../../core/auth/auth-user.js';
-import { CurrentUser, ModuleScope, Public, RequirePermission } from '../../core/auth/decorators.js';
+import {
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+  Public,
+  RequirePermission,
+} from '../../core/auth/decorators.js';
 import { RateLimit } from '../../core/rate-limit/rate-limit.decorator.js';
 import { BrandingService } from './branding.service.js';
 import { FlagsService } from './flags.service.js';
@@ -45,6 +51,7 @@ export class SettingsController {
   }
 
   @RequirePermission('settings:manage')
+  @DisallowInDemo('Global institute settings are read-only in demo mode.')
   @Patch()
   update(
     @Body({ schema: settingsUpdateSchema }) body: SettingsUpdate,
@@ -99,6 +106,7 @@ export class BrandingController {
   }
 
   @RequirePermission('branding:manage')
+  @DisallowInDemo('Branding settings are read-only in demo mode.')
   @Patch()
   update(
     @Body({ schema: brandingUpdateSchema }) body: BrandingUpdate,
@@ -129,6 +137,7 @@ export class FlagsController {
   }
 
   @RequirePermission('flags:manage')
+  @DisallowInDemo('Feature flags are read-only in demo mode.')
   @Patch(':key')
   update(
     @Param('key', { schema: z.string().min(3).max(80) }) key: string,

@@ -59,6 +59,12 @@ export class AuthGuard implements CanActivate {
     if (ctx.status !== 'active') {
       throw new UnauthenticatedError('This account is not active.', ERROR_CODES.ACCOUNT_INACTIVE);
     }
+    if (Boolean(payload.demo) !== ctx.isDemo) {
+      throw new UnauthenticatedError(
+        'Invalid session context. Sign in again.',
+        ERROR_CODES.TOKEN_EXPIRED,
+      );
+    }
     // Signing out, an administrator ending the session or a reused refresh token end it now, not
     // when the access token runs out (Phase 6).
     if (!payload.sid || !(await this.authContext.sessionLive(payload.sid, ctx.id))) {
@@ -72,6 +78,8 @@ export class AuthGuard implements CanActivate {
     const requestContext = getRequestContext();
     if (requestContext) {
       requestContext.userId = ctx.id;
+      requestContext.organizationId = ctx.organizationId;
+      requestContext.isDemo = ctx.isDemo;
       requestContext.cookieAuth = fromCookie;
     }
     return true;

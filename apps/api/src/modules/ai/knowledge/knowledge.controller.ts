@@ -43,7 +43,12 @@ import {
   knowledgeVersionUploadSchema,
 } from '@lms/shared';
 import type { AuthUser } from '../../../core/auth/auth-user.js';
-import { CurrentUser, ModuleScope, RequirePermission } from '../../../core/auth/decorators.js';
+import {
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+  RequirePermission,
+} from '../../../core/auth/decorators.js';
 import { RateLimit } from '../../../core/rate-limit/rate-limit.decorator.js';
 import { KnowledgeAnswerService } from './answers/answer.service.js';
 import { KnowledgeEmbeddingService } from './embedding/embedding.service.js';
@@ -94,6 +99,7 @@ export class KnowledgeController {
 
   /** A new source, as a draft. */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base management is unavailable in demo mode.')
   @Post('sources')
   createSource(
     @Body({ schema: knowledgeSourceCreateSchema }) body: KnowledgeSourceCreate,
@@ -110,6 +116,7 @@ export class KnowledgeController {
   }
 
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base management is unavailable in demo mode.')
   @Patch('sources/:id')
   updateSource(
     @Param('id', { schema: idSchema }) id: string,
@@ -120,6 +127,7 @@ export class KnowledgeController {
   }
 
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base management is unavailable in demo mode.')
   @Post('sources/:id/publish')
   @HttpCode(200)
   publish(@Param('id', { schema: idSchema }) id: string, @CurrentUser() user: AuthUser) {
@@ -128,6 +136,7 @@ export class KnowledgeController {
 
   /** For good: an archived source is never published again. */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base management is unavailable in demo mode.')
   @Post('sources/:id/archive')
   @HttpCode(200)
   archive(@Param('id', { schema: idSchema }) id: string, @CurrentUser() user: AuthUser) {
@@ -135,6 +144,7 @@ export class KnowledgeController {
   }
 
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base management is unavailable in demo mode.')
   @Post('sources/:id/documents')
   createDocument(
     @Param('id', { schema: idSchema }) id: string,
@@ -146,6 +156,7 @@ export class KnowledgeController {
 
   /** A new version of a document: its content stored through the storage driver, and hashed. */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base management is unavailable in demo mode.')
   @Post('documents/:id/versions')
   @ApiResponse({ status: 201, description: 'The version, stored and waiting to be ingested.' })
   @ApiResponse({
@@ -170,6 +181,7 @@ export class KnowledgeController {
 
   /** Asks for a version's ingestion; the queue runs it (Phase 8B). */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base background processing is unavailable in demo mode.')
   @Post('versions/:id/ingest')
   @HttpCode(202)
   ingest(@Param('id', { schema: idSchema }) id: string, @CurrentUser() user: AuthUser) {
@@ -178,6 +190,7 @@ export class KnowledgeController {
 
   /** Asks for a version's embedding under the active contract; the queue runs it (Phase 8C). */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base background processing is unavailable in demo mode.')
   @Post('versions/:id/embed')
   @HttpCode(202)
   embed(@Param('id', { schema: idSchema }) id: string, @CurrentUser() user: AuthUser) {
@@ -329,6 +342,7 @@ export class KnowledgeController {
    * published — indexed by the queue on its own. At most 30 uploads in five minutes.
    */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base uploads are unavailable in demo mode.')
   @RateLimit({ points: 30, durationSec: 300, keyBy: 'user' })
   @Post('sources/:id/uploads')
   @ApiResponse({
@@ -369,6 +383,7 @@ export class KnowledgeController {
 
   /** A document's title, or the lesson it is about. */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base management is unavailable in demo mode.')
   @Patch('documents/:id')
   @ApiOkResponse({ standardSchema: knowledgeDocumentViewSchema })
   updateDocument(
@@ -381,6 +396,7 @@ export class KnowledgeController {
 
   /** A new version of a document from an uploaded file, processed as an upload is. */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base uploads are unavailable in demo mode.')
   @RateLimit({ points: 30, durationSec: 300, keyBy: 'user' })
   @Post('documents/:id/uploads')
   @ApiResponse({
@@ -402,6 +418,7 @@ export class KnowledgeController {
    * otherwise its vectors rebuilt.
    */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base background processing is unavailable in demo mode.')
   @Post('documents/:id/process')
   @HttpCode(202)
   @ApiResponse({
@@ -420,6 +437,7 @@ export class KnowledgeController {
 
   /** Every document of a source processed as far as it can be now: after publishing, above all. */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base background processing is unavailable in demo mode.')
   @Post('sources/:id/process')
   @HttpCode(202)
   @ApiResponse({ status: 202, standardSchema: knowledgeProcessingSummarySchema })
@@ -429,6 +447,7 @@ export class KnowledgeController {
 
   /** A document deleted for good: its versions, chunks, vectors and stored files. */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base management is unavailable in demo mode.')
   @Delete('documents/:id')
   @HttpCode(204)
   async deleteDocument(
@@ -440,6 +459,7 @@ export class KnowledgeController {
 
   /** A source deleted for good, with every document in it. */
   @RequirePermission('ai:knowledge_manage')
+  @DisallowInDemo('Knowledge base management is unavailable in demo mode.')
   @Delete('sources/:id')
   @HttpCode(204)
   async deleteSource(@Param('id', { schema: idSchema }) id: string, @CurrentUser() user: AuthUser) {

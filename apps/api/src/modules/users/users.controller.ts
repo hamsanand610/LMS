@@ -20,7 +20,12 @@ import {
   type PrivacyEraseInput,
 } from '@lms/shared';
 import type { AuthUser } from '../../core/auth/auth-user.js';
-import { CurrentUser, ModuleScope, RequirePermission } from '../../core/auth/decorators.js';
+import {
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+  RequirePermission,
+} from '../../core/auth/decorators.js';
 import { PrivacyService } from './privacy.service.js';
 import { UsersService } from './users.service.js';
 
@@ -61,6 +66,7 @@ export class UsersController {
   }
 
   @RequirePermission('users:manage')
+  @DisallowInDemo('Creating or inviting real user accounts is unavailable in demo mode.')
   @Post()
   invite(
     @Body({ schema: inviteSchema }) body: z.infer<typeof inviteSchema>,
@@ -86,6 +92,7 @@ export class UsersController {
   }
 
   @RequirePermission('users:manage')
+  @DisallowInDemo('Modifying user accounts or roles is unavailable in demo mode.')
   @Post(':id/deactivate')
   @HttpCode(204)
   async deactivate(
@@ -97,6 +104,7 @@ export class UsersController {
   }
 
   @RequirePermission('users:manage')
+  @DisallowInDemo('Modifying user accounts or roles is unavailable in demo mode.')
   @Post(':id/reactivate')
   @HttpCode(204)
   async reactivate(
@@ -107,6 +115,7 @@ export class UsersController {
   }
 
   @RequirePermission('users:manage')
+  @DisallowInDemo('Modifying user accounts or roles is unavailable in demo mode.')
   @Put(':id/roles')
   setRoles(
     @Param('id', { schema: idSchema }) id: string,
@@ -172,6 +181,7 @@ export class UsersController {
   }
 
   @RequirePermission('users:manage')
+  @DisallowInDemo('Sending account invitations is unavailable in demo mode.')
   @Post(':id/invitations/resend')
   @HttpCode(202)
   resend(@Param('id', { schema: idSchema }) id: string, @CurrentUser() actor: AuthUser) {

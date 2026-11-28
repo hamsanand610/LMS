@@ -21,6 +21,8 @@ export interface MeResponse {
   navigation: Record<Portal, NavigationItem[]>;
   branding: BrandingPublic;
   organization: { key: string; name: string; timezone: string; locale: string };
+  /** True when the session belongs to the isolated demonstration environment. */
+  isDemo?: boolean;
   /** Who the user is in terms of people records, so the shell can link to the right pages. */
   person: {
     studentId: string | null;

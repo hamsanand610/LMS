@@ -2,7 +2,12 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/co
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import type { AuthUser } from '../../core/auth/auth-user.js';
-import { AuthenticatedOnly, CurrentUser, ModuleScope } from '../../core/auth/decorators.js';
+import {
+  AuthenticatedOnly,
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+} from '../../core/auth/decorators.js';
 import { RateLimit } from '../../core/rate-limit/rate-limit.decorator.js';
 import { FilesService } from './files.service.js';
 
@@ -26,6 +31,7 @@ export class FilesController {
   constructor(private readonly files: FilesService) {}
 
   @AuthenticatedOnly()
+  @DisallowInDemo('File uploads to cloud storage are unavailable in demo mode.')
   @RateLimit({ points: 60, durationSec: 600, keyBy: 'user' })
   @Post('uploads')
   createUpload(
@@ -36,6 +42,7 @@ export class FilesController {
   }
 
   @AuthenticatedOnly()
+  @DisallowInDemo('File uploads to cloud storage are unavailable in demo mode.')
   @Post('uploads/:id/complete')
   @HttpCode(200)
   complete(@Param('id', { schema: idSchema }) id: string, @CurrentUser() user: AuthUser) {
@@ -55,6 +62,7 @@ export class FilesController {
   }
 
   @AuthenticatedOnly()
+  @DisallowInDemo('Deleting cloud storage files is unavailable in demo mode.')
   @Delete(':id')
   @HttpCode(204)
   async remove(

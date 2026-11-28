@@ -26,12 +26,19 @@ import {
   type ResetPasswordInput,
 } from '@lms/shared';
 import { type AuthUser, REFRESH_COOKIE } from '../../core/auth/auth-user.js';
-import { AuthenticatedOnly, CurrentUser, ModuleScope, Public } from '../../core/auth/decorators.js';
+import {
+  AuthenticatedOnly,
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+  Public,
+} from '../../core/auth/decorators.js';
 import { APP_CONFIG, type AppConfig } from '../../core/config/env.js';
 import { UnauthenticatedError } from '../../core/http/errors.js';
 import { RateLimit } from '../../core/rate-limit/rate-limit.decorator.js';
 import { AuthService, type IssuedTokens } from './auth.service.js';
 import { clearAuthCookies, setAuthCookies } from './cookies.js';
+import { DemoService } from './demo.service.js';
 
 const tokenParam = z.string().min(20).max(200);
 
@@ -41,8 +48,34 @@ const tokenParam = z.string().min(20).max(200);
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly demo: DemoService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
+
+  /** Establishes an isolated, credential-free Demo Super Admin session. */
+  @Public()
+  @RateLimit({ points: 30, durationSec: 60, keyBy: 'ip' })
+  @Post('demo')
+  @HttpCode(200)
+  async demoLogin(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const result = await this.demo.startDemoSession(deviceLabel(req));
+    this.applyCookies(res, result.tokens, false);
+    return {
+      user: result.user,
+      accessToken: result.tokens.accessToken,
+      expiresIn: result.tokens.expiresIn,
+      isDemo: true,
+    };
+  }
+
+  /** Resets only the isolated demo organisation's synthetic data back to its clean baseline. */
+  @AuthenticatedOnly()
+  @RateLimit({ points: 10, durationSec: 60, keyBy: 'user' })
+  @Post('demo/reset')
+  @HttpCode(200)
+  resetDemo(@CurrentUser() user: AuthUser) {
+    return this.demo.resetDemoData(user);
+  }
 
   /*
    * Five tries per account from one address, five per account from everywhere (the account lock is
@@ -126,12 +159,14 @@ export class AuthController {
   }
 
   @AuthenticatedOnly()
+  @DisallowInDemo('Session management is unavailable in demo mode.')
   @Get('sessions')
   sessions(@CurrentUser() user: AuthUser) {
     return this.auth.listSessions(user.id, user.sessionId);
   }
 
   @AuthenticatedOnly()
+  @DisallowInDemo('Session management is unavailable in demo mode.')
   @Delete('sessions/:id')
   @HttpCode(204)
   async revokeSession(
@@ -190,6 +225,7 @@ export class AuthController {
    * someone guess the current password at leisure (Phase 2, LRN-13).
    */
   @AuthenticatedOnly()
+  @DisallowInDemo('Password changes are unavailable in demo mode.')
   @RateLimit({ points: 5, durationSec: 900, keyBy: 'user' })
   @Post('password/change')
   @HttpCode(200)

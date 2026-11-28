@@ -12,7 +12,13 @@ import {
   slugSchema,
 } from '@lms/shared';
 import type { AuthUser } from '../../core/auth/auth-user.js';
-import { CurrentUser, ModuleScope, Public, RequirePermission } from '../../core/auth/decorators.js';
+import {
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+  Public,
+  RequirePermission,
+} from '../../core/auth/decorators.js';
 import { ContentPagesService } from './content-pages.service.js';
 import { EmailTemplatesService } from './email-templates.service.js';
 import { IntegrationsService } from './integrations.service.js';
@@ -109,6 +115,7 @@ export class EmailTemplatesController {
 
   /** Sends an e-mail to an address of the caller's choosing: a few an hour (Phase 6). */
   @RequirePermission('settings:manage')
+  @DisallowInDemo('Sending test emails is unavailable in demo mode.')
   @RateLimit({ points: 10, durationSec: 3600, keyBy: 'user' })
   @Post(':key/test')
   test(
@@ -133,6 +140,7 @@ export class IntegrationsController {
   }
 
   @RequirePermission('settings:manage')
+  @DisallowInDemo('External integrations cannot be modified in demo mode.')
   @Patch(':provider')
   update(
     @Param('provider', { schema: providerSchema }) provider: z.infer<typeof providerSchema>,
@@ -143,6 +151,7 @@ export class IntegrationsController {
   }
 
   @RequirePermission('settings:manage')
+  @DisallowInDemo('Testing external integrations is unavailable in demo mode.')
   @Post(':provider/test')
   test(@Param('provider', { schema: providerSchema }) provider: z.infer<typeof providerSchema>) {
     return this.integrations.test(provider);

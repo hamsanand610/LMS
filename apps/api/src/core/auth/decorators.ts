@@ -5,9 +5,14 @@ import type { AuthUser } from './auth-user.js';
 export const IS_PUBLIC_KEY = 'lms:public';
 export const PERMISSION_KEY = 'lms:permission';
 export const MODULE_KEY = 'lms:module';
+export const DISALLOW_IN_DEMO_KEY = 'lms:disallow_in_demo';
 
 /** Marks a handler (or controller) as reachable without authentication. */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
+
+/** Marks a handler (or controller) as unavailable during an isolated demo session. */
+export const DisallowInDemo = (reason = 'This operation is unavailable in demo mode.') =>
+  SetMetadata(DISALLOW_IN_DEMO_KEY, reason);
 
 export interface PermissionRequirement {
   key: string;

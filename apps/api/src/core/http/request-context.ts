@@ -9,6 +9,10 @@ export interface RequestContext {
   userAgent: string | null;
   /** Set by the auth guard once the caller is known. */
   userId: string | null;
+  /** Organization ID resolved for the authenticated caller; null on unauthenticated/background paths. */
+  organizationId: string | null;
+  /** True when the authenticated caller is in an isolated demo session. */
+  isDemo: boolean;
   /** True when the request authenticated through cookies (CSRF protection applies). */
   cookieAuth: boolean;
 }
@@ -39,8 +43,17 @@ export class RequestContextMiddleware implements NestMiddleware {
       typeof req.headers['user-agent'] === 'string'
         ? req.headers['user-agent'].slice(0, 400)
         : null;
-    runWithRequestContext({ requestId, ip, userAgent, userId: null, cookieAuth: false }, () =>
-      next(),
+    runWithRequestContext(
+      {
+        requestId,
+        ip,
+        userAgent,
+        userId: null,
+        organizationId: null,
+        isDemo: false,
+        cookieAuth: false,
+      },
+      () => next(),
     );
   }
 }

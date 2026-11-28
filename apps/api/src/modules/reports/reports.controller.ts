@@ -9,7 +9,12 @@ import {
   reportFilterSchema,
 } from '@lms/shared';
 import type { AuthUser } from '../../core/auth/auth-user.js';
-import { CurrentUser, ModuleScope, RequirePermission } from '../../core/auth/decorators.js';
+import {
+  CurrentUser,
+  DisallowInDemo,
+  ModuleScope,
+  RequirePermission,
+} from '../../core/auth/decorators.js';
 import { DashboardService } from './dashboard.service.js';
 import { ExportsService } from './exports.service.js';
 import { ReportsService } from './reports.service.js';
@@ -65,6 +70,9 @@ export class ExportsController {
 
   /** Queues an export of exactly the rows the filters select. Returns at once with an id. */
   @RequirePermission('reports:export')
+  @DisallowInDemo(
+    'Report file exports are unavailable in demo mode. Interactive reports remain available.',
+  )
   @RateLimit({ points: 20, durationSec: 600, keyBy: 'user' })
   @Post()
   create(
