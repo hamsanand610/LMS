@@ -39,6 +39,8 @@ export interface StorageDriver {
   publicUrl(key: string): string;
   head(bucket: Bucket, key: string): Promise<StoredObjectInfo | null>;
   delete(bucket: Bucket, key: string): Promise<void>;
+  /** Reads the full object body and MIME type, or null if missing. */
+  read(bucket: Bucket, key: string): Promise<{ body: Uint8Array; mime: string | null } | null>;
   /** Reads the first bytes of an object (for MIME sniffing). */
   readHead(bucket: Bucket, key: string, bytes: number): Promise<Uint8Array | null>;
   healthCheck(): Promise<{ ok: boolean; detail?: string }>;

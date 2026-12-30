@@ -1,0 +1,27 @@
+name: Keep API awake (Hugging Face Space)
+
+on:
+  schedule:
+    # Once every 24 hours (00:00 UTC) so the 48-hour Hugging Face Space idle timer never expires.
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ping API /health/live
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check API_KEEPALIVE_URL
+        env:
+          API_KEEPALIVE_URL: ${{ vars.API_KEEPALIVE_URL }}
+        run: |
+          if [ -z "$API_KEEPALIVE_URL" ]; then
+            echo "vars.API_KEEPALIVE_URL is not set; skipping keep-alive ping."
+            exit 0
+          fi
+          curl -fsS --max-time 30 "${API_KEEPALIVE_URL%/}/health/live"
+          echo ""

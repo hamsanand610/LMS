@@ -67,6 +67,11 @@ export class MemoryStorageDriver implements StorageDriver {
     return Promise.resolve();
   }
 
+  read(bucket: Bucket, key: string): Promise<{ body: Uint8Array; mime: string | null } | null> {
+    const object = this.objects.get(this.id(bucket, key));
+    return Promise.resolve(object ? { body: object.body, mime: object.mime } : null);
+  }
+
   readHead(bucket: Bucket, key: string, bytes: number): Promise<Uint8Array | null> {
     const object = this.objects.get(this.id(bucket, key));
     return Promise.resolve(object ? object.body.slice(0, bytes) : null);

@@ -12,11 +12,11 @@
 # user's key, kept only in the `production` environment's secrets AWS_ACCESS_KEY_ID and
 # AWS_SECRET_ACCESS_KEY; that user can do nothing but assume the role. Preferred, once the
 # organization allows it (`oidc`): GitHub's OpenID Connect, with those two secrets removed.
-name: Deploy to production (AWS)
+name: Deploy to production (AWS - DISABLED)
 
+# AWS Free-plan account closed (credits exhausted Dec 2026). Tag trigger removed; manual
+# dispatch is retained for reference only and gated off by default.
 on:
-  push:
-    tags: ['production-*']
   workflow_dispatch:
     inputs:
       image_sha:

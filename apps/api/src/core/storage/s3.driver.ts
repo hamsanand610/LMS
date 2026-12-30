@@ -143,6 +143,30 @@ export class S3StorageDriver implements StorageDriver {
     await this.client.send(new DeleteObjectCommand({ Bucket: this.bucketName(bucket), Key: key }));
   }
 
+  async read(
+    bucket: Bucket,
+    key: string,
+  ): Promise<{ body: Uint8Array; mime: string | null } | null> {
+    try {
+      const result = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucketName(bucket), Key: key }),
+      );
+      if (!result.Body) return null;
+      return {
+        body: await result.Body.transformToByteArray(),
+        mime: result.ContentType ?? null,
+      };
+    } catch (error) {
+      if (
+        (error as { name?: string }).name === 'NoSuchKey' ||
+        (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404
+      ) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   async readHead(bucket: Bucket, key: string, bytes: number): Promise<Uint8Array | null> {
     try {
       const result = await this.client.send(

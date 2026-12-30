@@ -50,3 +50,4 @@ docs/source-materials/
 # Python bytecode (the AWS host scripts and their tests)
 __pycache__/
 *.pyc
+.neon

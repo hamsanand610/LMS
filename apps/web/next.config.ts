@@ -14,6 +14,7 @@ function originOf(value: string | undefined): string | null {
 const appEnv = process.env['NEXT_PUBLIC_APP_ENV'] ?? 'local';
 const development = process.env['NODE_ENV'] === 'development';
 const apiOrigin = originOf(process.env['NEXT_PUBLIC_API_URL'] ?? 'http://localhost:4000');
+const internalApiOrigin = originOf(process.env['API_INTERNAL_URL']);
 /*
  * Where uploads go and files come from: the object store's browser-facing address. Locally that is
  * the MinIO container; elsewhere it is whatever the deployment serves files from.
@@ -80,6 +81,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
+  },
+  async rewrites() {
+    if (!internalApiOrigin || internalApiOrigin === apiOrigin) return [];
+    return [{ source: '/api/:path*', destination: `${internalApiOrigin}/api/:path*` }];
   },
 };
 
