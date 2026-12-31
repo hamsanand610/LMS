@@ -6,7 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { loginSchema, type MeResponse } from '@lms/shared';
+import {
+  createAccessRequestSchema,
+  loginSchema,
+  type AccessRequestRole,
+  type MeResponse,
+} from '@lms/shared';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -35,6 +40,14 @@ export function LoginForm({ next }: { next: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [demoOpen, setDemoOpen] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
+  const [signupOpen, setSignupOpen] = useState(false);
+  const [signupName, setSignupName] = useState('');
+  const [signupEmail, setSignupEmail] = useState('');
+  const [signupRole, setSignupRole] = useState<AccessRequestRole>('student');
+  const [signupNote, setSignupNote] = useState('');
+  const [signupError, setSignupError] = useState<string | null>(null);
+  const [signupSuccess, setSignupSuccess] = useState(false);
+  const [signupSubmitting, setSignupSubmitting] = useState(false);
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: { email: '', password: '', rememberMe: false },
@@ -101,6 +114,51 @@ export function LoginForm({ next }: { next: string | null }) {
       setError('Could not start the demonstration session. Please try again.');
     } finally {
       setDemoLoading(false);
+    }
+  }
+
+  async function submitSignup(event: React.FormEvent) {
+    event.preventDefault();
+    setSignupError(null);
+    const parsed = createAccessRequestSchema.safeParse({
+      name: signupName,
+      email: signupEmail,
+      requestedRole: signupRole,
+      note: signupNote.trim() || undefined,
+    });
+    if (!parsed.success) {
+      setSignupError(parsed.error.issues[0]?.message ?? 'Please check your details.');
+      return;
+    }
+    setSignupSubmitting(true);
+    try {
+      await api('/access-requests', {
+        method: 'POST',
+        body: parsed.data,
+        noRefresh: true,
+      });
+      setSignupSuccess(true);
+    } catch (e) {
+      if (isApiError(e)) {
+        setSignupError(e.message || 'Could not submit your request. Please try again.');
+      } else {
+        setSignupError('Could not reach the server. Check your connection and try again.');
+      }
+    } finally {
+      setSignupSubmitting(false);
+    }
+  }
+
+  function resetSignup(open: boolean) {
+    if (signupSubmitting) return;
+    setSignupOpen(open);
+    if (!open) {
+      setSignupError(null);
+      setSignupSuccess(false);
+      setSignupName('');
+      setSignupEmail('');
+      setSignupRole('student');
+      setSignupNote('');
     }
   }
 
@@ -175,7 +233,113 @@ export function LoginForm({ next }: { next: string | null }) {
         >
           Explore SI Academy Demo
         </Button>
+        <p className="pt-1 text-center text-sm text-muted-foreground">
+          New to SI Academy?{' '}
+          <button
+            type="button"
+            onClick={() => resetSignup(true)}
+            className="font-medium text-brand underline-offset-4 hover:underline"
+          >
+            Sign up
+          </button>
+        </p>
       </div>
+
+      <Dialog open={signupOpen} onOpenChange={resetSignup}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Request an account</DialogTitle>
+            <DialogDescription>
+              Submit your details below. A Super Admin will review your request and email you an
+              invitation link to set your password.
+            </DialogDescription>
+          </DialogHeader>
+          {signupSuccess ? (
+            <div className="space-y-4">
+              <Alert>
+                <AlertDescription>
+                  Request submitted! Once an administrator approves it, you will receive an email
+                  with a link to set your password and sign in.
+                </AlertDescription>
+              </Alert>
+              <DialogFooter>
+                <Button type="button" onClick={() => resetSignup(false)}>
+                  Back to sign in
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <form onSubmit={submitSignup} className="space-y-4" noValidate>
+              {signupError ? (
+                <Alert variant="destructive">
+                  <AlertDescription>{signupError}</AlertDescription>
+                </Alert>
+              ) : null}
+              <div className="space-y-2">
+                <Label htmlFor="signup-name">Full name</Label>
+                <Input
+                  id="signup-name"
+                  value={signupName}
+                  onChange={(e) => setSignupName(e.target.value)}
+                  placeholder="Your full name"
+                  autoComplete="name"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="signup-email">Email</Label>
+                <Input
+                  id="signup-email"
+                  type="email"
+                  inputMode="email"
+                  value={signupEmail}
+                  onChange={(e) => setSignupEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>I am joining as</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['student', 'trainer'] as const).map((role) => (
+                    <Button
+                      key={role}
+                      type="button"
+                      variant={signupRole === role ? 'default' : 'outline'}
+                      onClick={() => setSignupRole(role)}
+                      className="capitalize"
+                    >
+                      {role}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="signup-note">Note (optional)</Label>
+                <Input
+                  id="signup-note"
+                  value={signupNote}
+                  onChange={(e) => setSignupNote(e.target.value)}
+                  placeholder="Batch or reason for joining"
+                  maxLength={500}
+                />
+              </div>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={signupSubmitting}
+                  onClick={() => resetSignup(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={signupSubmitting}>
+                  {signupSubmitting ? 'Sending request…' : 'Send request'}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={demoOpen} onOpenChange={(open) => !demoLoading && setDemoOpen(open)}>
         <DialogContent>

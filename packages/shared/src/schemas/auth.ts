@@ -49,3 +49,37 @@ export interface SessionSummary {
   expiresAt: string;
   current: boolean;
 }
+
+export const ACCESS_REQUEST_ROLES = ['student', 'trainer'] as const;
+export type AccessRequestRole = (typeof ACCESS_REQUEST_ROLES)[number];
+
+export const createAccessRequestSchema = z.object({
+  name: z.string().trim().min(2, 'Enter your full name').max(120),
+  email: emailSchema,
+  requestedRole: z.enum(ACCESS_REQUEST_ROLES),
+  note: z.string().trim().max(500).optional(),
+});
+export type CreateAccessRequestInput = z.infer<typeof createAccessRequestSchema>;
+
+export const approveAccessRequestSchema = z.object({
+  roleKeys: z.array(z.string().min(2).max(64)).min(1).max(6).optional(),
+});
+export type ApproveAccessRequestInput = z.infer<typeof approveAccessRequestSchema>;
+
+export const rejectAccessRequestSchema = z.object({
+  reviewNote: z.string().trim().max(240).optional(),
+});
+export type RejectAccessRequestInput = z.infer<typeof rejectAccessRequestSchema>;
+
+export interface AccessRequestSummary {
+  id: string;
+  name: string;
+  email: string;
+  requestedRole: string;
+  note: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  createdUserId: string | null;
+  createdAt: string;
+}

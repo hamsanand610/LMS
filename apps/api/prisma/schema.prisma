@@ -2780,3 +2780,30 @@ model KnowledgeChunkEmbedding {
   @@index([documentId])
   @@map("knowledge_chunk_embeddings")
 }
+
+enum AccessRequestStatus {
+  pending
+  approved
+  rejected
+}
+
+/// Public sign-up / access request submitted from /login; requires admin approval to send an invite.
+model AccessRequest {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  name           String              @db.VarChar(120)
+  email          String              @db.VarChar(254)
+  requestedRole  String              @map("requested_role") @db.VarChar(32)
+  note           String?             @db.VarChar(500)
+  status         AccessRequestStatus @default(pending)
+  reviewedById   String?             @map("reviewed_by_id") @db.Uuid
+  reviewedAt     DateTime?           @map("reviewed_at") @db.Timestamptz
+  reviewNote     String?             @map("review_note") @db.VarChar(240)
+  createdUserId  String?             @map("created_user_id") @db.Uuid
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, email])
+  @@map("access_requests")
+}
