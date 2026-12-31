@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../config/env.js';
+import { BrevoEmailDriver } from './brevo.driver.js';
 import { EMAIL_DRIVER, type EmailDriver } from './email.driver.js';
 import { EmailService } from './email.service.js';
 import { NoopEmailDriver, SmtpEmailDriver } from './smtp.driver.js';
@@ -10,8 +11,11 @@ import { NoopEmailDriver, SmtpEmailDriver } from './smtp.driver.js';
     {
       provide: EMAIL_DRIVER,
       inject: [APP_CONFIG],
-      useFactory: (config: AppConfig): EmailDriver =>
-        config.EMAIL_DRIVER === 'none' ? new NoopEmailDriver() : new SmtpEmailDriver(config),
+      useFactory: (config: AppConfig): EmailDriver => {
+        if (config.EMAIL_DRIVER === 'none') return new NoopEmailDriver();
+        if (config.EMAIL_DRIVER === 'brevo') return new BrevoEmailDriver(config);
+        return new SmtpEmailDriver(config);
+      },
     },
     EmailService,
   ],

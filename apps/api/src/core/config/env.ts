@@ -135,7 +135,8 @@ const envFields = z.object({
       message: 'DATA_ENCRYPTION_KEY must be empty or at least 32 characters',
     }),
 
-  EMAIL_DRIVER: z.enum(['smtp', 'none']).default('smtp'),
+  EMAIL_DRIVER: z.enum(['smtp', 'brevo', 'none']).default('smtp'),
+  BREVO_API_KEY: z.string().default(''),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().default(1025),
   SMTP_USER: z.string().default(''),

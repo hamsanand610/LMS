@@ -16,6 +16,9 @@ export class SmtpEmailDriver implements EmailDriver {
       // and the mail go over it; a server that does not offer it is refused (Step 6 audit). Mailpit,
       // locally and on staging, offers none.
       requireTLS: config.APP_ENV === 'production' && !config.SMTP_SECURE,
+      connectionTimeout: 5_000,
+      greetingTimeout: 5_000,
+      socketTimeout: 10_000,
       auth: config.SMTP_USER ? { user: config.SMTP_USER, pass: config.SMTP_PASSWORD } : undefined,
     });
   }
