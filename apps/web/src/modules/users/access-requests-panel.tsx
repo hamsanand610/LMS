@@ -17,11 +17,10 @@ export function AccessRequestsPanel() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const data = await api<AccessRequestSummary[]>('/access-requests?status=pending');
       setItems(data);
+      setError(null);
     } catch (e) {
       setError(isApiError(e) ? e.message : 'Could not load access requests.');
     } finally {
@@ -30,8 +29,24 @@ export function AccessRequestsPanel() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    api<AccessRequestSummary[]>('/access-requests?status=pending')
+      .then((data) => {
+        if (!active) return;
+        setItems(data);
+        setError(null);
+      })
+      .catch((e) => {
+        if (!active) return;
+        setError(isApiError(e) ? e.message : 'Could not load access requests.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function approve(req: AccessRequestSummary) {
     setBusyId(req.id);
