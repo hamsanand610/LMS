@@ -142,6 +142,18 @@ export class Judge0Driver implements ExecutionDriver {
   }
 
   private headers(): Record<string, string> {
-    return this.config.JUDGE0_TOKEN ? { 'X-Auth-Token': this.config.JUDGE0_TOKEN } : {};
+    if (!this.config.JUDGE0_TOKEN) return {};
+    try {
+      const host = new URL(this.config.JUDGE0_URL).host;
+      if (host.endsWith('rapidapi.com')) {
+        return {
+          'X-RapidAPI-Key': this.config.JUDGE0_TOKEN,
+          'X-RapidAPI-Host': host,
+        };
+      }
+    } catch {
+      // Fall back to X-Auth-Token for non-URL placeholders or self-hosted hosts.
+    }
+    return { 'X-Auth-Token': this.config.JUDGE0_TOKEN };
   }
 }
