@@ -678,7 +678,7 @@ export class DemoService {
           organizationId,
           title: 'Welcome to SI Academy Demo Mode',
           body: 'All students, batches, courses, and placement records shown here are simulated demonstration data.',
-          audience: 'all',
+          audience: { roleKeys: [], batchIds: [], programIds: [] },
           status: 'active',
           startsAt: new Date(),
           createdById: adminId,
