@@ -144,82 +144,85 @@ export async function seedCurriculum(
       );
 
       // One course at a time, whole or not at all.
-      const created = await prisma.$transaction(async (tx) => {
-        const row = await tx.course.create({
-          data: {
-            organizationId,
-            slug: course.slug,
-            title: course.title,
-            description: course.description,
-            level: course.level,
-            subject: course.subject,
-            tags: course.tags,
-            estimatedMinutes,
-            status: 'draft',
-          },
-          select: { id: true },
-        });
-        const made: { id: string; title: string }[] = [];
-        for (const [position, { module, lessons }] of planned.entries()) {
-          const moduleRow = await tx.courseModule.create({
+      const created = await prisma.$transaction(
+        async (tx) => {
+          const row = await tx.course.create({
             data: {
-              courseId: row.id,
-              title: module.title,
-              position,
-              unlockRule: module.gatedAt
-                ? { type: 'after_previous', minPercent: module.gatedAt }
-                : { type: 'always' },
+              organizationId,
+              slug: course.slug,
+              title: course.title,
+              description: course.description,
+              level: course.level,
+              subject: course.subject,
+              tags: course.tags,
+              estimatedMinutes,
+              status: 'draft',
             },
-            select: { id: true, title: true },
+            select: { id: true },
           });
-          made.push(moduleRow);
-          // The class recording first: the trainer's video of this module's class, optional.
-          await tx.lesson.create({
-            data: {
-              moduleId: moduleRow.id,
-              title: `Class recording: ${module.title}`.slice(0, 160),
-              type: 'video',
-              position: 0,
-              durationSeconds: 0,
-              completionRule: 'watch',
-              isMandatory: false,
-              topic: '',
-              content: { html: recordingHtml(module.summary), video: null, questionId: null },
-            },
-          });
-          result.lessons += 1;
-          for (const [index, lesson] of lessons.entries()) {
+          const made: { id: string; title: string }[] = [];
+          for (const [position, { module, lessons }] of planned.entries()) {
+            const moduleRow = await tx.courseModule.create({
+              data: {
+                courseId: row.id,
+                title: module.title,
+                position,
+                unlockRule: module.gatedAt
+                  ? { type: 'after_previous', minPercent: module.gatedAt }
+                  : { type: 'always' },
+              },
+              select: { id: true, title: true },
+            });
+            made.push(moduleRow);
+            // The class recording first: the trainer's video of this module's class, optional.
             await tx.lesson.create({
               data: {
                 moduleId: moduleRow.id,
-                title: lesson.title.slice(0, 160),
-                type: lesson.type,
-                position: index + 1,
-                durationSeconds: lesson.durationSeconds,
-                completionRule: lesson.completionRule,
-                isMandatory: true,
-                topic: lesson.topic.slice(0, 80),
-                content: lesson.content,
-                ...(lesson.resources.length > 0
-                  ? {
-                      resources: {
-                        create: lesson.resources.map((resource, position) => ({
-                          title: resource.title,
-                          url: resource.url,
-                          position,
-                        })),
-                      },
-                    }
-                  : {}),
+                title: `Class recording: ${module.title}`.slice(0, 160),
+                type: 'video',
+                position: 0,
+                durationSeconds: 0,
+                completionRule: 'watch',
+                isMandatory: false,
+                topic: '',
+                content: { html: recordingHtml(module.summary), video: null, questionId: null },
               },
             });
             result.lessons += 1;
-            result.resources += lesson.resources.length;
+            for (const [index, lesson] of lessons.entries()) {
+              await tx.lesson.create({
+                data: {
+                  moduleId: moduleRow.id,
+                  title: lesson.title.slice(0, 160),
+                  type: lesson.type,
+                  position: index + 1,
+                  durationSeconds: lesson.durationSeconds,
+                  completionRule: lesson.completionRule,
+                  isMandatory: true,
+                  topic: lesson.topic.slice(0, 80),
+                  content: lesson.content,
+                  ...(lesson.resources.length > 0
+                    ? {
+                        resources: {
+                          create: lesson.resources.map((resource, position) => ({
+                            title: resource.title,
+                            url: resource.url,
+                            position,
+                          })),
+                        },
+                      }
+                    : {}),
+                },
+              });
+              result.lessons += 1;
+              result.resources += lesson.resources.length;
+            }
+            result.modules += 1;
           }
-          result.modules += 1;
-        }
-        return { id: row.id, modules: made };
-      });
+          return { id: row.id, modules: made };
+        },
+        { maxWait: 15_000, timeout: 120_000 },
+      );
       courseId = created.id;
       modules = created.modules;
       result.coursesCreated += 1;
@@ -240,19 +243,22 @@ export async function seedCurriculum(
         select: { id: true, modules: { select: { id: true, title: true, courseModuleId: true } } },
       });
       if (!assignment || !plan) continue;
-      await prisma.$transaction(async (tx) => {
-        await tx.assignment.update({ where: { id: assignment.id }, data: { courseId } });
-        for (const module of assignment.modules) {
-          if (module.courseModuleId) continue;
-          const wanted = plan.modules.find((m) => m.title === module.title)?.courseModule;
-          const target = wanted ? modules.find((m) => m.title === wanted) : undefined;
-          if (target)
-            await tx.assignmentModule.update({
-              where: { id: module.id },
-              data: { courseModuleId: target.id },
-            });
-        }
-      });
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.assignment.update({ where: { id: assignment.id }, data: { courseId } });
+          for (const module of assignment.modules) {
+            if (module.courseModuleId) continue;
+            const wanted = plan.modules.find((m) => m.title === module.title)?.courseModule;
+            const target = wanted ? modules.find((m) => m.title === wanted) : undefined;
+            if (target)
+              await tx.assignmentModule.update({
+                where: { id: module.id },
+                data: { courseModuleId: target.id },
+              });
+          }
+        },
+        { maxWait: 15_000, timeout: 60_000 },
+      );
       result.assignmentsAttached += 1;
     }
 
